@@ -97,8 +97,8 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
     try {
       await _speech.listen(
         localeId: 'id_ID',
-        listenFor: const Duration(minutes: 1),
-        pauseFor: const Duration(seconds: 5),
+        listenFor: const Duration(minutes: 5),
+        pauseFor: const Duration(seconds: 20),
         partialResults: true,
         cancelOnError: false,
         listenMode: stt.ListenMode.dictation,
