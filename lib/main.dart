@@ -109,7 +109,19 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
             _heard = words;
             _status = 'Mengenali suara…';
           });
-          if (result.finalResult) _handleCommand(words);
+          // Speech recognizer may keep returning partial results without a finalResult.
+          // Execute supported commands as soon as the full command phrase is visible.
+          final normalized = words.toLowerCase();
+          final commandReady = normalized.contains('buka youtube') ||
+              normalized.contains('buka google') ||
+              normalized.contains('buka whatsapp') ||
+              normalized.contains('buka wa') ||
+              normalized.contains('buka kamera') ||
+              normalized.contains('buka pengaturan') ||
+              normalized.contains('buka setelan') ||
+              normalized.contains('jam berapa') ||
+              normalized.contains('berhenti mendengarkan');
+          if (result.finalResult || commandReady) _handleCommand(words);
         },
       );
     } finally {
