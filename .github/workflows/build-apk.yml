@@ -25,6 +25,17 @@ jobs:
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.jarvis.assistant
 
+      - name: Pin compatible Gradle wrapper
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/gradle/wrapper/gradle-wrapper.properties')
+          s = p.read_text()
+          import re
+          s = re.sub(r'distributionUrl=.*', 'distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-all.zip', s)
+          p.write_text(s)
+          PY
+
       - name: Add microphone permissions
         run: |
           python3 - <<'PY'
