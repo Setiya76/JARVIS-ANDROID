@@ -54,8 +54,32 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
   Future<void> _setup() async {
     try {
       await _tts.setLanguage('id-ID');
-      await _tts.setSpeechRate(0.46);
-      await _tts.setPitch(0.95);
+      await _tts.setSpeechRate(0.40);
+      await _tts.setPitch(0.88);
+      // Prefer a locally installed Indonesian voice with a male-sounding
+      // variant when the device TTS engine exposes one.
+      try {
+        final voices = await _tts.getVoices;
+        if (voices is List) {
+          final idVoices = voices.where((v) {
+            if (v is! Map) return false;
+            final locale = (v['locale'] ?? '').toString().toLowerCase();
+            return locale == 'id-id' || locale.startsWith('id-');
+          }).toList();
+          if (idVoices.isNotEmpty) {
+            final preferred = idVoices.firstWhere(
+              (v) => (v['name'] ?? '').toString().toLowerCase().contains('male'),
+              orElse: () => idVoices.first,
+            );
+            await _tts.setVoice({
+              'name': preferred['name'].toString(),
+              'locale': preferred['locale'].toString(),
+            });
+          }
+        }
+      } catch (_) {
+        // Keep the device's default Indonesian voice if voice selection fails.
+      }
       _ready = await _speech.initialize(
         onStatus: (status) {
           if (!mounted) return;
@@ -167,14 +191,22 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
     await _speech.stop();
     try {
       await _tts.setLanguage('id-ID');
-      await _tts.speak(answer);
       await _tts.awaitSpeakCompletion(true);
+      await _tts.speak(answer);
       if (packageName != null) {
         try {
           if (packageName == 'camera') {
             await const AndroidIntent(action: 'android.media.action.IMAGE_CAPTURE').launch();
           } else if (packageName == 'settings') {
             await const AndroidIntent(action: 'android.settings.SETTINGS').launch();
+          } else if (webUrl != null && packageName == 'com.android.chrome') {
+            // Explicitly target Chrome for the Google URL. This avoids
+            // Android's "Complete action using" app chooser.
+            await AndroidIntent(
+              action: 'android.intent.action.VIEW',
+              data: webUrl,
+              package: 'com.android.chrome',
+            ).launch();
           } else {
             await AndroidIntent(
               action: 'android.intent.action.MAIN',
