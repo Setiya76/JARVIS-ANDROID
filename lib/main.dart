@@ -97,8 +97,8 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
     try {
       await _speech.listen(
         localeId: 'id_ID',
-        listenFor: const Duration(minutes: 5),
-        pauseFor: const Duration(seconds: 20),
+        listenFor: const Duration(minutes: 10),
+        pauseFor: const Duration(seconds: 60),
         partialResults: true,
         cancelOnError: false,
         listenMode: stt.ListenMode.dictation,
@@ -141,7 +141,7 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
       packageName = 'com.google.android.youtube';
     } else if (text.contains('google')) {
       answer = 'Baik, membuka Google.';
-      packageName = 'com.google.android.googlequicksearchbox';
+      packageName = 'com.android.chrome';
       webUrl = 'https://www.google.com';
     } else if (text.contains('whatsapp') || text == 'buka wa') {
       answer = 'Baik, membuka WhatsApp.';
@@ -183,8 +183,20 @@ class _JarvisHomeState extends State<JarvisHome> with WidgetsBindingObserver {
             ).launch();
           }
         } catch (_) {
-          if (webUrl != null) {
-            await AndroidIntent(action: 'android.intent.action.VIEW', data: webUrl).launch();
+          if (webUrl != null && packageName == 'com.android.chrome') {
+            try {
+              // If Chrome is unavailable, try the Google app directly before
+              // falling back to Android's generic link chooser.
+              await const AndroidIntent(
+                action: 'android.intent.action.MAIN',
+                category: 'android.intent.category.LAUNCHER',
+                package: 'com.google.android.googlequicksearchbox',
+              ).launch();
+            } catch (_) {
+              if (mounted) {
+                setState(() => _reply = 'Chrome dan aplikasi Google tidak ditemukan di HP ini.');
+              }
+            }
           } else if (mounted) {
             setState(() => _reply = 'Aplikasi tidak ditemukan atau tidak bisa dibuka di perangkat ini.');
           }
